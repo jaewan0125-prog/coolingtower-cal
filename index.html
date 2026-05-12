@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>냉각탑 온도 계산 프로그램</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-900:#0b2a5c;--blue-800:#1e3a8a;--blue-700:#1d4ed8;--blue-600:#2563eb;--blue-500:#3b82f6;
+    --blue-100:#dbeafe;--blue-50:#eff6ff;--blue-25:#f5f9ff;
+    --orange-soft:#fff1e0;--orange-text:#c2620d;--orange-line:#f59e0b;
+    --green-soft:#e1f3e5;--green-text:#256a3a;--green-line:#10b981;
+    --gray-soft:#eef0f3;--gray-line:#9ca3af;
+    --bg:#f4f7fb;--surface:#fff;--border:#e3e8ef;--border-2:#eef2f7;
+    --text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+    --shadow:0 1px 2px rgba(15,40,75,.04),0 6px 18px rgba(15,40,75,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:'Pretendard','Noto Sans KR','Inter','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+  .hdr{background:linear-gradient(95deg,#1e3a8a 0%,#2563eb 100%);color:#fff;padding:22px 36px;
+    display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(30,58,138,.18)}
+  .hdr-left h1{margin:0 0 2px 0;font-size:22px;font-weight:700;letter-spacing:-0.02em}
+  .hdr-left p{margin:0;font-size:12.5px;color:#cfdcfb;letter-spacing:0.04em}
+  .badge-live{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:6px}
+  .badge-live::before{content:'';width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 6px #22d3ee}
+  .container{max-width:1320px;margin:0 auto;padding:24px;display:grid;grid-template-columns:420px 1fr;gap:20px}
+  @media (max-width:980px){.container{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;box-shadow:var(--shadow);margin-bottom:16px}
+  .card-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--blue-700);background:var(--blue-50);padding:5px 10px;border-radius:6px;margin-bottom:10px}
+  .card-title{font-size:17px;font-weight:700;color:var(--blue-900);margin:0 0 18px 0;letter-spacing:-0.01em}
+  .sec{padding-bottom:14px;border-bottom:1px dashed var(--border-2);margin-bottom:16px}
+  .sec:last-of-type{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .sec-title{font-size:13.5px;font-weight:700;color:var(--blue-700);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .sec-title::before{content:'';width:3px;height:14px;background:var(--blue-600);border-radius:2px}
+  .field{margin-bottom:12px}
+  .field:last-child{margin-bottom:0}
+  .lab{font-size:12.5px;font-weight:500;color:var(--text-2);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .lab .unit{font-size:11px;color:var(--text-3);font-weight:500}
+  select,input[type="number"]{width:100%;padding:10px 12px;font-size:14px;font-family:inherit;color:var(--text);background:#fff;border:1px solid var(--border);border-radius:8px;transition:border-color .15s,box-shadow .15s}
+  select:focus,input[type="number"]:focus{outline:none;border-color:var(--blue-500);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+  input[type="number"]:disabled{background:#fff8eb;border-color:var(--orange-line);color:var(--orange-text);font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .var-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#fff;transition:all .15s}
+  .var-row.target{background:var(--orange-soft);border-color:var(--orange-line)}
+  .var-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--blue-600);cursor:pointer;margin:0}
+  .var-row .name{flex:1;font-size:13px;font-weight:500;color:var(--text)}
+  .var-row .name .un{color:var(--text-3);font-size:11px;font-weight:500;margin-left:4px}
+  .var-row input[type="number"]{width:100px;padding:7px 10px;text-align:right;font-size:13.5px;font-weight:500}
+  .slider-wrap{display:flex;align-items:center;gap:12px}
+  .slider-wrap input[type="range"]{flex:1;accent-color:var(--blue-600);cursor:pointer}
+  .slider-val{min-width:54px;text-align:right;font-weight:700;color:var(--blue-700);font-size:14px}
+  .btn-row{display:flex;gap:8px;margin-top:12px}
+  button{font-family:inherit;cursor:pointer;font-size:14px;font-weight:600;padding:11px 16px;border-radius:8px;border:none;transition:all .12s}
+  .btn-pri{flex:1;background:var(--blue-600);color:#fff}
+  .btn-pri:hover{background:var(--blue-700)}
+  .btn-pri:active{transform:translateY(1px)}
+  .btn-sec{background:#fff;color:var(--text-2);border:1px solid var(--border)}
+  .btn-sec:hover{color:var(--blue-700);border-color:var(--blue-500)}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  @media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .tile::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--blue-600)}
+  .tile.t-orange::before{background:var(--orange-line)}
+  .tile.t-green::before{background:var(--green-line)}
+  .tile.t-gray::before{background:var(--gray-line)}
+  .tile .t-lab{font-size:11.5px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .tile .t-lab .dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--blue-600)}
+  .tile.t-orange .dot{background:var(--orange-line)}
+  .tile.t-green .dot{background:var(--green-line)}
+  .tile.t-gray .dot{background:var(--gray-line)}
+  .tile .t-val{font-size:21px;font-weight:700;color:var(--blue-900);letter-spacing:-0.02em;line-height:1.15}
+  .tile .t-val .u{font-size:13px;color:var(--text-2);font-weight:500;margin-left:3px}
+  .tile .t-sub{font-size:11.5px;color:var(--text-3);margin-top:3px}
+  .rsec{border-left:3px solid var(--blue-600);padding:0 0 4px 14px;margin-bottom:18px}
+  .rsec-title{font-size:14px;font-weight:700;color:var(--blue-900);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .rsec-title .num{background:var(--blue-600);color:#fff;width:22px;height:22px;border-radius:5px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+  .rrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-2);font-size:13.5px}
+  .rrow:last-child{border-bottom:none}
+  .rrow .k{color:var(--text-2)}
+  .rrow .v{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .rrow.highlight{background:var(--orange-soft);margin:0 -10px;padding:10px;border-radius:6px;border-bottom:none}
+  .rrow.highlight .v{color:var(--orange-text);font-weight:700;font-size:15px}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;letter-spacing:0.02em}
+  .pill-b{background:var(--blue-50);color:var(--blue-700)}
+  .pill-o{background:var(--orange-soft);color:var(--orange-text)}
+  .pill-g{background:var(--green-soft);color:var(--green-text)}
+  .empty{text-align:center;padding:40px 20px;color:var(--text-3);font-size:14px}
+  .empty-icon{font-size:32px;margin-bottom:8px;opacity:.4}
+  .error-box{background:#fff5f5;border:1px solid #fecaca;color:#b91c1c;padding:14px;border-radius:8px;font-size:13.5px;font-weight:500}
+  .footnote{font-size:11.5px;color:var(--text-3);line-height:1.7;background:var(--blue-25);padding:12px 14px;border-radius:8px;margin-top:8px}
+  .footnote b{color:var(--blue-700)}
+  details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--blue-700);padding:8px 0}
+  details[open] summary{margin-bottom:8px}
+  .test-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+  .test-tbl th,.test-tbl td{padding:5px 6px;border-bottom:1px solid var(--border-2);text-align:right}
+  .test-tbl th{background:var(--blue-50);color:var(--blue-700);font-weight:600;text-align:center}
+  .test-tbl td:first-child{text-align:left;color:var(--text-2)}
+  .test-tbl .ok{color:var(--green-text);font-weight:600}
+  .test-tbl .warn{color:var(--orange-text);font-weight:600}
+  .test-tbl .bad{color:#b91c1c;font-weight:600}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>냉각탑 온도 계산 프로그램</h1>
+    <p>Cooling Tower Temperature Calculator · CTI Certified Data Based</p>
+  </div>
+  <div class="badge-live">CTI 격자 보간 v2</div>
+</div>
+
+<div class="container">
+  <div>
+    <div class="card">
+      <span class="card-tag">IN</span>
+      <h2 class="card-title">설계 입력 조건</h2>
+
+      <div class="sec">
+        <div class="sec-title">1. 냉각탑 구성</div>
+        <div class="field">
+          <div class="lab">시리즈</div>
+          <select id="series"></select>
+        </div>
+        <div class="field">
+          <div class="lab">모델</div>
+          <select id="model"></select>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <div class="lab">셀(Cell) 수량</div>
+            <select id="cells">
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>8</option><option>10</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="lab">송풍기 회전수 <span class="unit">33–100%</span></div>
+            <div class="slider-wrap">
+              <input type="range" id="fanSlider" min="33" max="100" value="100" step="1">
+              <span class="slider-val" id="fanVal">100%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">2. 운전 변수 (산출할 변수 체크)</div>
+        <div class="var-row" id="row_flow">
+          <input type="checkbox" id="chk_flow">
+          <span class="name">냉각탑 총유량 <span class="un">LPM · 셀 합산</span></span>
+          <input type="number" id="flow" step="1">
+        </div>
+        <div class="var-row" id="row_tin">
+          <input type="checkbox" id="chk_tin">
+          <span class="name">냉각수 입구온도 <span class="un">℃</span></span>
+          <input type="number" id="tin" step="0.1">
+        </div>
+        <div class="var-row" id="row_tout">
+          <input type="checkbox" id="chk_tout">
+          <span class="name">냉각수 출구온도 <span class="un">℃</span></span>
+          <input type="number" id="tout" step="0.1">
+        </div>
+        <div class="var-row" id="row_twb">
+          <input type="checkbox" id="chk_twb">
+          <span class="name">외기 습구온도 <span class="un">℃</span></span>
+          <input type="number" id="twb" step="0.1">
+        </div>
+        <div class="btn-row">
+          <button class="btn-pri" onclick="calculate()">계산</button>
+          <button class="btn-sec" onclick="loadExample()">예시</button>
+          <button class="btn-sec" onclick="clearAll()">초기화</button>
+        </div>
+      </div>
+
+      <div class="footnote" id="footnote"></div>
+
+      <details style="margin-top:10px">
+        <summary>샘플링 테스트 결과 보기 (CTI 표 대조)</summary>
+        <div id="testResults"></div>
+      </details>
+    </div>
+  </div>
+
+  <div>
+    <div class="tiles">
+      <div class="tile">
+        <div class="t-lab"><span class="dot"></span>모델</div>
+        <div class="t-val" id="tile-model">—</div>
+        <div class="t-sub" id="tile-model-sub">시리즈 / 정격 CRT</div>
+      </div>
+      <div class="tile t-orange">
+        <div class="t-lab"><span class="dot"></span>총 정격 유량</div>
+        <div class="t-val" id="tile-flow">— <span class="u">LPM</span></div>
+        <div class="t-sub" id="tile-flow-sub">셀당 × 셀 수</div>
+      </div>
+      <div class="tile t-green">
+        <div class="t-lab"><span class="dot"></span>송풍기</div>
+        <div class="t-val" id="tile-fan">100 <span class="u">%</span></div>
+        <div class="t-sub" id="tile-fan-sub">모터 정격</div>
+      </div>
+      <div class="tile t-gray">
+        <div class="t-lab"><span class="dot"></span>설계 조건</div>
+        <div class="t-val">37/32/27 <span class="u">℃</span></div>
+        <div class="t-sub">1 CRT = 3,900 kcal/h</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="card-tag">OUT</span>
+      <h2 class="card-title">계산 결과</h2>
+      <div id="result">
+        <div class="empty">
+          <div class="empty-icon">📋</div>
+          좌측에서 산출 변수를 체크하고 나머지 3개를 입력한 뒤 <b>계산</b>을 누르세요.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   모델 DB - 모델명을 PREFIX-CRT 형식으로 통일 (괄호 제거)
+   - SJMO / SJMO(A) / SJMO(E) / SJCO / SJXO
+============================================================ */
+const MODELS = {
+  "SJMO":{label:"SJMO", type:"counterflow", n:0.55, hasCTI:true, conds:40,
+    list:[
+      {name:"SJMO-100",CRT:110,LPM:1430,CMM:486,kW:11},
+      {name:"SJMO-125",CRT:124,LPM:1612,CMM:608,kW:15},
+      {name:"SJMO-150",CRT:170,LPM:2210,CMM:820,kW:7.5},
+      {name:"SJMO-175",CRT:197,LPM:2555,CMM:958,kW:11},
+      {name:"SJMO-200",CRT:214,LPM:2782,CMM:1094,kW:15},
+      {name:"SJMO-225",CRT:231,LPM:3003,CMM:1231,kW:15},
+      {name:"SJMO-250",CRT:267,LPM:3471,CMM:1368,kW:22},
+      {name:"SJMO-300",CRT:300,LPM:3900,CMM:1559,kW:30},
+      {name:"SJMO-350",CRT:354,LPM:4602,CMM:1914,kW:30},
+      {name:"SJMO-400",CRT:400,LPM:5200,CMM:2079,kW:37},
+      {name:"SJMO-450",CRT:450,LPM:5847,CMM:2126,kW:45},
+      {name:"SJMO-500",CRT:500,LPM:6500,CMM:2363,kW:55},
+    ]},
+  "SJMO(A)":{label:"SJMO(A)", type:"counterflow", n:0.55, hasCTI:true, conds:49,
+    list:[
+      {name:"SJMO(A)-100",CRT:100,LPM:1300,CMM:510,kW:2.2},
+      {name:"SJMO(A)-125",CRT:125,LPM:1625,CMM:638,kW:3.7},
+      {name:"SJMO(A)-150",CRT:150,LPM:1950,CMM:861,kW:3.7},
+      {name:"SJMO(A)-175",CRT:175,LPM:2275,CMM:1006,kW:5.5},
+      {name:"SJMO(A)-200",CRT:200,LPM:2600,CMM:1149,kW:7.5},
+      {name:"SJMO(A)-225",CRT:225,LPM:2925,CMM:1293,kW:7.5},
+      {name:"SJMO(A)-250",CRT:250,LPM:3250,CMM:1436,kW:11},
+      {name:"SJMO(A)-300",CRT:300,LPM:3900,CMM:1637,kW:15},
+      {name:"SJMO(A)-350",CRT:340,LPM:4420,CMM:2010,kW:15},
+      {name:"SJMO(A)-400",CRT:396,LPM:5148,CMM:2183,kW:18.5},
+      {name:"SJMO(A)-450",CRT:450,LPM:5850,CMM:2232,kW:18.5},
+      {name:"SJMO(A)-500",CRT:500,LPM:6500,CMM:2481,kW:22},
+    ]},
+  "SJMO(E)":{label:"SJMO(E)", type:"counterflow", n:0.55, hasCTI:true, conds:49,
+    list:[
+      {name:"SJMO(E)-100",CRT:100,LPM:1300,CMM:510,kW:6.4,motor:"3.2×2"},
+      {name:"SJMO(E)-125",CRT:125,LPM:1625,CMM:638,kW:6.4,motor:"3.2×2"},
+      {name:"SJMO(E)-150",CRT:150,LPM:1950,CMM:861,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-175",CRT:175,LPM:2275,CMM:1006,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-200",CRT:200,LPM:2600,CMM:1149,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-225",CRT:225,LPM:2925,CMM:1293,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-250",CRT:250,LPM:3250,CMM:1436,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-300",CRT:300,LPM:3900,CMM:1637,kW:12.8,motor:"3.2×4"},
+      {name:"SJMO(E)-350",CRT:340,LPM:4420,CMM:2010,kW:19.2,motor:"3.2×6"},
+      {name:"SJMO(E)-400",CRT:396,LPM:5148,CMM:2183,kW:19.2,motor:"3.2×6"},
+      {name:"SJMO(E)-450",CRT:450,LPM:5850,CMM:2232,kW:19.2,motor:"3.2×6"},
+      {name:"SJMO(E)-500",CRT:500,LPM:6500,CMM:2481,kW:19.2,motor:"3.2×6"},
+    ]},
+  "SJCO":{label:"SJCO", type:"counterflow", n:0.55, hasCTI:false,
+    list:[
+      {name:"SJCO-100",CRT:80,LPM:1038,CMM:693,kW:2.2},
+      {name:"SJCO-125",CRT:100,LPM:1302,CMM:835,kW:3.7},
+      {name:"SJCO-150",CRT:125,LPM:1626,CMM:943,kW:5.5},
+      {name:"SJCO-175",CRT:150,LPM:1950,CMM:1155,kW:5.5},
+      {name:"SJCO-200",CRT:175,LPM:2274,CMM:1167,kW:5.5},
+      {name:"SJCO-225",CRT:210,LPM:2730,CMM:1392,kW:5.5},
+      {name:"SJCO-250",CRT:232,LPM:3018,CMM:1560,kW:7.5},
+      {name:"SJCO-300",CRT:279,LPM:3624,CMM:1854,kW:11},
+      {name:"SJCO-350",CRT:393,LPM:5109,CMM:2304,kW:11},
+      {name:"SJCO-400",CRT:436,LPM:5673,CMM:2526,kW:15},
+      {name:"SJCO-450",CRT:487,LPM:6336,CMM:2484,kW:18.5},
+      {name:"SJCO-500",CRT:515,LPM:6689,CMM:2772,kW:22},
+      {name:"SJCO-600",CRT:649,LPM:8440,CMM:3894,kW:22},
+      {name:"SJCO-700",CRT:748,LPM:9719,CMM:4182,kW:30},
+      {name:"SJCO-800",CRT:796,LPM:10348,CMM:4410,kW:37},
+      {name:"SJCO-900",CRT:943,LPM:12262,CMM:4823,kW:37},
+      {name:"SJCO-1000",CRT:1002,LPM:13026,CMM:5125,kW:45},
+    ]},
+  "SJXO":{label:"SJXO", type:"crossflow", n:0.50, hasCTI:true, conds:49,
+    list:[
+      {name:"SJXO-100",CRT:98,LPM:1274,CMM:510,kW:2.2},
+      {name:"SJXO-125",CRT:122,LPM:1592,CMM:650,kW:3.7},
+      {name:"SJXO-150",CRT:147,LPM:1911,CMM:870,kW:3.7},
+      {name:"SJXO-175",CRT:171,LPM:2229,CMM:1020,kW:5.5},
+      {name:"SJXO-200",CRT:196,LPM:2548,CMM:1145,kW:7.5},
+      {name:"SJXO-225",CRT:220,LPM:2866,CMM:1245,kW:5.5},
+      {name:"SJXO-250",CRT:245,LPM:3185,CMM:1495,kW:7.5},
+      {name:"SJXO-300",CRT:294,LPM:3822,CMM:1650,kW:11},
+      {name:"SJXO-350",CRT:343,LPM:4459,CMM:2017,kW:15},
+      {name:"SJXO-400",CRT:392,LPM:5096,CMM:2420,kW:18.5},
+      {name:"SJXO-450",CRT:441,LPM:5733,CMM:2714,kW:18.5},
+      {name:"SJXO-500",CRT:490,LPM:6370,CMM:3112,kW:18.5},
+      {name:"SJXO-600",CRT:588,LPM:7644,CMM:3416,kW:22},
+      {name:"SJXO-700",CRT:686,LPM:8917,CMM:4085,kW:30},
+      {name:"SJXO-800",CRT:784,LPM:10191,CMM:4875,kW:30},
+      {name:"SJXO-900",CRT:882,LPM:11465,CMM:5543,kW:37},
+      {name:"SJXO-1000",CRT:980,LPM:12739,CMM:5780,kW:37},
+      {name:"SJXO-1100",CRT:1078,LPM:14013,CMM:6095,kW:45},
+      {name:"SJXO-1200",CRT:1176,LPM:15287,CMM:6730,kW:55},
+      {name:"SJXO-1300",CRT:1274,LPM:16561,CMM:7310,kW:55},
+      {name:"SJXO-1400",CRT:1372,LPM:17835,CMM:7920,kW:75},
+      {name:"SJXO-1500",CRT:1470,LPM:19109,CMM:8540,kW:75},
+    ]},
+};
+
+/* ============================================================
+   CTI 인증 Table 3b 데이터 (l/s 단위)
+   순서: WB별 5조건씩 - (R=6,A=4), (R=6,A=6), (R=6,A=7), (R=8,A=4), (R=8,A=7)
+   WB 순서: 10, 13, 16, 18, 21, 24, 27, 29, [32.2 ← 49조건만]
+   ※ 출처: CTI Validation C74A/C/D Table 3b
+============================================================ */
+const CTI = {
+"SJMO-100":[8.18,11.28,12.91,7.00,10.80,9.30,12.83,14.70,7.97,12.32,10.63,14.68,16.82,9.13,14.13,11.65,16.10,18.45,10.01,15.51,13.41,18.55,21.27,11.55,17.91,15.51,21.45,24.61,13.38,20.76,18.00,24.90,28.57,15.55,24.14,19.92,27.55,31.61,17.22,26.75],
+"SJMO-125":[9.22,12.72,14.56,7.90,12.18,10.48,14.47,16.57,8.99,13.89,11.98,16.55,18.97,10.29,15.93,13.13,18.15,20.80,11.29,17.49,15.12,20.91,23.98,13.02,20.19,17.49,24.18,27.74,15.08,23.40,20.29,28.07,32.21,17.53,27.22,22.46,31.06,35.64,19.42,30.16],
+"SJMO-150":[12.64,17.43,19.96,10.83,16.70,14.37,19.84,22.72,12.32,19.04,16.42,22.69,26.00,14.11,21.83,18.00,24.88,28.52,15.48,23.97,20.73,28.66,32.87,17.85,27.68,23.97,33.15,38.03,20.68,32.08,27.82,38.48,44.15,24.03,37.31,30.78,42.58,48.86,26.62,41.34],
+"SJMO-175":[14.62,20.15,23.07,12.51,19.30,16.61,22.93,26.26,14.25,22.01,18.98,26.22,30.05,16.31,25.23,20.81,28.75,32.96,17.89,27.71,23.96,33.13,37.99,20.64,31.99,27.71,38.32,43.96,23.90,37.08,32.16,44.48,51.03,27.78,43.12,35.58,49.22,56.47,30.77,47.78],
+"SJMO-200":[15.92,21.94,25.12,13.63,21.02,18.09,24.97,28.60,15.51,23.97,20.67,28.56,32.73,17.76,27.48,22.66,31.31,35.90,19.48,30.18,26.10,36.08,41.38,22.48,34.84,30.17,41.73,47.87,26.03,40.38,35.02,48.44,55.58,30.26,46.96,38.75,53.60,61.50,33.51,52.04],
+"SJMO-225":[17.18,23.69,27.12,14.71,22.69,19.53,26.95,30.87,16.75,25.88,22.32,30.83,35.33,19.17,29.66,24.46,33.80,38.75,21.03,32.57,28.17,38.95,44.66,24.26,37.61,32.57,45.05,51.67,28.10,43.59,37.80,52.29,59.99,32.66,50.70,41.83,57.86,66.39,36.17,56.17],
+"SJMO-250":[19.86,27.38,31.34,17.00,26.22,22.57,31.15,35.68,19.36,29.91,25.80,35.63,40.84,22.16,34.29,28.27,39.07,44.79,24.31,37.65,32.56,45.02,51.62,28.04,43.47,37.65,52.07,59.73,32.48,50.38,43.69,60.44,69.34,37.75,58.60,48.35,66.88,76.73,41.81,64.92],
+"SJMO-300":[22.57,30.93,35.33,19.40,29.69,25.63,35.17,40.20,22.07,33.84,29.26,40.19,45.96,25.24,38.76,32.05,44.04,50.38,27.68,42.54,36.88,50.70,58.01,31.90,49.07,42.61,58.58,67.04,36.91,56.82,49.40,67.93,77.75,42.86,66.01,54.62,75.11,85.99,47.45,73.09],
+"SJMO-350":[26.33,36.30,41.55,22.54,34.77,29.93,41.30,47.31,25.66,39.65,34.20,47.24,54.14,29.38,45.46,37.48,51.80,59.38,32.23,49.92,43.17,59.68,68.44,37.18,57.63,49.92,69.03,79.19,43.06,66.80,57.93,80.13,91.94,50.05,77.69,64.10,88.67,101.74,55.43,86.08],
+"SJMO-400":[30.09,41.24,47.11,25.87,39.59,34.17,46.89,53.59,29.43,45.12,39.02,53.59,61.28,33.66,51.68,42.74,58.72,67.17,36.91,56.72,49.17,67.60,77.34,42.54,65.43,56.81,78.11,89.39,49.22,75.76,65.87,90.57,103.67,57.15,88.02,72.83,100.15,114.65,63.27,97.46],
+"SJMO-450":[33.83,46.38,52.97,29.09,44.52,38.42,52.73,60.26,33.09,50.74,43.87,60.25,68.90,37.84,58.11,48.06,66.03,75.52,41.50,63.78,55.29,76.01,86.96,47.83,73.57,63.88,87.83,100.51,55.34,85.18,74.06,101.84,116.57,64.26,98.97,81.89,112.61,128.91,71.14,109.58],
+"SJMO-500":[37.61,51.56,58.89,32.34,49.49,42.72,58.61,66.99,36.78,56.40,48.77,66.98,76.60,42.07,64.60,53.42,73.40,83.96,46.13,70.90,61.47,84.49,96.68,53.17,81.79,71.01,97.64,111.74,61.52,94.69,82.33,113.21,129.59,71.44,110.02,91.03,125.18,143.31,79.08,121.82],
+
+"SJMO(A)-100":[6.9,9.8,11.3,5.9,9.3,8.4,12.5,14.3,7.3,11.9,10.3,14.1,16.1,8.8,13.2,11.2,15.3,17.4,9.6,14.6,12.7,17.3,19.8,10.9,16.5,14.4,19.7,22.4,12.4,18.8,16.4,22.4,25.5,14.1,21.4,17.9,24.5,27.9,15.4,23.4,20.7,28.2,32.1,17.8,27.0],
+"SJMO(A)-125":[8.7,12.2,14.1,7.4,11.6,10.3,15.6,17.8,9.3,14.9,12.9,17.6,20.1,11.0,16.5,14.0,19.1,21.8,12.0,18.2,15.8,21.7,24.7,13.6,20.7,18.0,24.6,28.1,15.5,23.5,20.5,28.0,31.9,17.6,26.8,22.4,30.6,34.8,19.3,29.3,25.9,35.1,40.1,22.3,33.7],
+"SJMO(A)-150":[10.4,14.7,16.9,8.8,14.0,12.3,18.8,21.4,11.3,17.8,15.4,21.1,24.1,13.2,19.8,16.8,22.9,26.2,14.3,21.9,19.0,26.0,29.6,16.3,24.8,21.6,29.5,33.7,18.6,28.2,24.6,33.6,38.3,21.2,32.2,26.9,36.7,41.8,23.1,35.1,31.1,42.3,48.1,26.7,40.4],
+"SJMO(A)-175":[12.2,17.1,19.7,10.3,16.3,14.3,21.9,25.0,13.3,20.8,18.0,24.7,28.1,15.4,23.1,19.6,26.8,30.5,16.7,25.5,22.2,30.3,34.6,19.0,29.0,25.2,34.5,39.3,21.6,32.9,28.8,39.2,44.7,24.7,37.5,31.4,42.8,48.7,27.0,41.0,36.2,49.3,56.1,31.2,47.2],
+"SJMO(A)-200":[13.9,19.6,22.6,11.8,18.6,16.3,25.0,28.5,15.2,23.8,20.6,28.2,32.1,17.6,26.3,22.3,30.6,34.9,19.1,29.2,25.3,34.7,39.5,21.7,33.1,28.8,39.4,44.9,24.7,37.6,32.9,44.8,51.1,28.2,42.9,35.9,48.9,55.7,30.9,46.8,41.4,56.3,64.1,35.6,53.9],
+"SJMO(A)-225":[15.6,22.0,25.4,13.2,21.0,18.3,28.1,32.1,17.2,26.8,23.2,31.7,36.2,19.8,29.6,25.1,34.4,39.3,21.5,32.8,28.5,39.0,44.4,24.4,37.2,32.4,44.3,50.5,27.8,42.3,36.9,50.4,57.4,31.8,48.3,40.4,55.0,62.7,34.7,52.7,46.6,63.4,72.1,40.1,60.7],
+"SJMO(A)-250":[17.4,24.4,28.2,14.7,23.3,20.3,31.3,35.6,19.2,29.7,25.8,35.2,40.2,22.0,32.9,27.9,38.2,43.6,23.9,36.4,31.7,43.3,49.4,27.1,41.4,36.0,49.2,56.1,30.9,47.1,41.1,56.0,63.8,35.3,53.6,44.9,61.2,69.6,37.2,58.5,51.8,70.4,80.1,44.6,67.4],
+"SJMO(A)-300":[20.8,29.3,33.8,17.6,28.0,24.3,37.5,42.8,23.2,35.7,30.9,42.3,48.2,26.4,39.5,33.5,45.9,52.3,28.7,43.8,38.0,52.0,59.3,32.6,49.6,43.2,59.1,67.3,37.1,56.4,49.3,67.3,76.6,42.3,64.3,53.8,73.4,83.6,46.3,70.2,62.1,84.5,96.2,53.5,80.9],
+"SJMO(A)-350":[23.6,33.2,38.3,20.0,31.7,27.4,42.5,48.5,26.3,40.4,35.0,47.9,54.6,29.9,44.8,38.0,52.0,59.3,32.5,49.6,43.1,58.9,67.2,36.9,56.3,49.0,66.9,76.3,42.0,64.0,55.9,76.2,86.8,48.0,72.9,61.0,83.2,94.7,52.5,79.6,70.4,95.8,109.0,60.6,91.7],
+"SJMO(A)-400":[27.5,38.8,44.7,23.3,36.9,31.9,49.5,56.5,30.8,47.1,40.8,55.9,63.7,34.9,52.2,44.3,60.6,69.1,37.9,57.8,50.2,68.7,78.3,43.0,65.6,57.1,78.0,88.9,49.0,74.6,65.1,88.9,101.2,55.9,85.0,71.1,97.0,110.4,61.1,92.8,82.0,111.7,127.0,70.6,106.8],
+"SJMO(A)-450":[33.8,46.4,53.0,29.1,44.5,38.4,52.7,60.3,33.1,50.7,43.9,60.3,68.9,37.8,58.1,48.1,66.0,75.5,41.5,63.8,55.3,76.0,87.0,47.8,73.6,63.9,87.8,100.5,55.3,85.2,74.1,101.8,116.6,64.3,99.0,81.9,112.6,128.9,71.1,109.6,96.5,132.7,151.9,84.0,129.9],
+"SJMO(A)-500":[37.6,51.6,58.9,32.3,49.5,42.7,58.6,67.0,36.8,56.4,48.8,67.0,76.6,42.1,64.6,53.4,73.4,84.0,46.1,70.9,61.5,84.5,96.7,53.2,81.8,71.0,97.6,111.7,61.5,94.7,82.3,113.2,129.6,71.4,110.0,91.0,125.2,143.3,79.1,121.8,107.2,147.5,168.9,93.3,143.8],
+
+"SJXO-100":[6.8,9.6,11.1,5.8,9.1,8.3,11.4,14.0,7.1,10.5,10.1,13.8,15.8,8.6,12.9,11.0,15.0,17.1,9.4,14.3,12.4,17.0,19.3,12.1,18.4,16.1,22.0,25.0,13.8,21.0,17.6,24.0,27.3,15.1,22.9,20.3,27.6,31.4,17.5,26.4,19.1,15.4,21.2,18.7],
+"SJXO-125":[8.5,12.0,13.8,7.2,11.4,10.4,14.3,17.5,8.9,13.1,12.6,17.3,19.7,10.8,16.1,13.7,18.7,21.4,11.7,17.9,15.5,21.2,24.1,15.1,23.1,20.1,27.5,31.3,17.3,26.3,22.0,30.0,34.1,18.9,28.7,25.4,34.4,39.3,21.8,33.0,23.9,19.2,26.6,23.3],
+"SJXO-150":[10.2,14.4,16.6,8.6,13.7,12.4,17.2,21.0,10.7,15.7,15.1,20.7,23.6,12.9,19.4,16.4,22.5,25.6,14.0,21.4,18.6,25.4,28.9,18.2,27.7,24.1,33.0,37.5,20.7,31.5,26.4,36.0,40.9,22.7,34.4,30.4,41.4,47.1,26.2,39.6,28.7,23.0,31.8,28.0],
+"SJXO-175":[11.9,16.8,19.3,10.1,16.0,14.5,20.0,24.5,12.4,18.3,17.7,24.2,27.6,15.1,22.6,19.2,26.2,29.9,16.4,25.0,21.7,29.7,33.8,21.2,32.3,28.2,38.4,43.8,24.2,36.8,30.8,41.9,47.8,26.5,40.2,35.5,48.3,56.0,30.6,46.2,33.4,26.9,37.2,32.7],
+"SJXO-200":[13.6,19.2,22.1,11.5,18.3,16.6,22.9,28.0,14.2,21.0,20.2,27.6,31.5,17.3,25.8,21.9,30.0,34.2,18.7,28.6,24.8,33.9,38.6,24.2,36.9,32.2,43.9,50.1,27.7,42.0,35.2,47.9,55.6,30.2,45.9,40.6,55.2,62.8,34.9,52.9,38.2,30.7,42.5,37.4],
+"SJXO-225":[15.3,21.6,24.9,13.0,20.6,18.7,25.8,31.4,16.0,23.6,22.7,31.1,35.4,19.4,29.0,24.6,33.7,38.5,21.1,32.1,27.9,38.1,43.4,27.2,41.5,36.2,49.4,56.3,31.1,47.3,39.6,53.9,61.4,34.0,51.6,45.6,62.1,70.7,39.3,59.5,43.0,34.6,47.8,42.0],
+"SJXO-250":[17.0,24.0,27.6,14.4,22.8,20.7,28.6,34.9,17.8,26.2,25.2,34.5,39.4,21.6,32.3,27.4,37.5,42.7,23.4,35.7,31.1,42.5,48.2,30.3,46.1,40.2,55.9,62.6,34.6,52.5,44.0,59.9,70.3,37.8,57.4,50.7,69.0,78.5,43.7,66.1,47.8,38.4,53.1,46.7],
+"SJXO-300":[20.4,28.7,33.2,17.3,27.4,24.9,34.3,41.9,21.3,31.4,30.3,41.4,47.3,25.9,38.7,32.9,45.0,51.3,28.1,42.9,37.2,50.7,57.9,36.3,55.3,48.3,65.9,75.1,41.5,63.0,52.8,71.9,81.9,45.3,70.8,60.8,82.8,94.2,52.4,79.3,57.3,46.1,63.7,56.0],
+"SJXO-350":[23.8,33.5,38.7,20.2,32.0,29.0,40.1,48.9,24.9,36.7,35.3,48.3,55.1,30.2,45.2,38.3,52.5,59.8,32.8,50.0,43.5,59.4,67.5,42.4,64.5,56.3,76.9,87.6,48.4,73.6,61.6,83.9,95.6,52.9,80.3,71.0,96.6,109.9,61.1,92.5,66.9,53.7,74.3,65.4],
+"SJXO-400":[27.2,38.3,44.2,23.1,36.5,33.2,45.8,55.9,28.4,41.9,40.4,55.3,63.0,34.5,51.6,43.8,59.9,70.4,37.5,57.2,49.7,67.5,77.2,48.5,73.8,64.4,87.9,100.1,55.3,84.1,69.5,95.9,109.2,60.5,91.8,81.1,110.4,125.6,69.8,105.8,77.2,61.4,84.9,74.7],
+"SJXO-450":[30.6,43.1,49.7,25.9,41.1,37.3,51.5,62.9,32.0,47.2,45.4,62.1,70.9,38.8,58.1,49.3,67.5,76.9,42.2,64.3,55.9,76.4,86.8,55.5,83.0,72.4,98.8,112.6,62.2,94.6,79.1,107.9,122.8,70.0,103.2,91.3,124.2,141.4,78.6,119.0,86.0,69.1,95.6,84.1],
+"SJXO-500":[34.0,47.9,55.3,28.8,45.7,41.5,57.2,69.9,35.6,52.4,50.4,69.1,78.7,43.1,64.6,55.8,74.9,85.4,46.8,71.5,62.1,84.7,96.5,60.6,92.2,80.5,109.8,125.1,69.1,105.1,87.9,119.9,136.5,75.6,114.7,101.4,138.0,157.1,87.3,132.2,95.6,76.8,106.1,93.4],
+"SJXO-600":[40.8,57.5,66.3,34.6,55.8,49.8,68.7,83.9,42.7,62.9,60.5,82.9,94.5,51.7,77.4,65.7,89.9,102.5,56.2,85.7,74.5,101.6,115.8,72.7,110.7,96.6,131.8,150.1,83.0,126.1,105.5,143.8,163.8,90.7,137.7,121.7,165.6,188.5,104.8,158.6,114.7,92.1,127.1,112.1],
+"SJXO-700":[47.6,67.1,77.4,40.3,63.9,58.1,80.1,97.8,49.8,73.4,70.6,96.7,110.2,60.4,90.4,76.7,104.9,119.6,65.6,100.0,86.9,118.7,135.1,84.8,129.1,112.7,153.8,175.2,96.8,147.1,123.1,167.8,191.1,105.8,160.6,142.0,193.2,219.9,122.2,185.0,133.8,107.5,148.6,130.8],
+"SJXO-800":[55.4,76.7,88.4,46.1,73.1,66.4,91.6,111.8,56.9,83.9,80.7,110.5,126.0,69.0,103.2,87.6,119.9,136.7,75.0,114.3,99.4,135.6,155.4,96.9,147.5,128.8,175.7,200.2,110.6,170.1,140.7,191.8,218.4,117.9,183.6,162.3,220.8,251.3,139.7,211.5,152.9,122.8,169.7,149.5],
+"SJXO-900":[61.2,86.2,99.5,51.9,82.2,74.7,103.0,125.8,64.0,94.3,90.8,124.3,141.8,77.6,116.1,98.6,134.9,153.8,84.4,128.6,111.8,152.6,173.7,109.1,166.0,144.9,197.7,225.2,124.5,189.1,158.3,215.7,245.7,136.1,206.6,182.6,248.4,282.7,157.2,237.9,172.0,138.1,191.1,170.1],
+"SJXO-1000":[70.1,95.8,110.5,57.6,91.3,83.0,114.5,139.8,71.1,104.8,100.9,138.1,157.5,86.3,129.1,109.5,149.9,170.9,93.7,142.9,124.2,170.0,193.0,121.2,184.4,161.0,219.7,250.2,138.3,210.1,175.8,239.7,273.0,151.2,229.4,202.8,276.0,314.1,174.6,264.3,191.1,153.5,212.5,186.8],
+"SJXO-1100":[74.9,105.4,121.6,63.4,100.5,91.3,125.9,153.7,78.2,115.3,111.0,151.9,173.3,94.9,142.0,120.5,164.9,188.0,103.1,151.8,136.6,180.1,212.3,133.3,202.8,177.1,241.6,275.3,152.1,231.2,193.4,263.7,300.3,166.3,252.4,223.1,303.6,345.5,192.1,290.8,210.2,170.9,231.8,205.5],
+"SJXO-1200":[81.7,115.0,132.6,69.2,109.6,99.6,137.4,167.7,85.3,125.8,121.1,165.7,189.0,103.5,155.8,131.4,179.8,205.1,112.4,171.5,149.0,210.5,231.6,145.4,221.3,193.2,263.6,300.3,165.9,252.2,211.0,287.7,327.6,181.4,275.3,243.4,331.2,376.9,209.6,317.2,229.3,184.2,255.8,224.2],
+"SJXO-1300":[88.5,124.6,143.7,74.9,118.7,107.9,148.8,181.7,92.4,136.3,131.2,179.6,204.8,112.1,167.8,142.4,194.8,222.2,121.8,185.8,161.4,250.8,283.5,157.5,239.7,209.3,285.6,325.3,179.8,273.2,228.6,311.6,355.9,196.5,298.3,263.7,358.8,408.3,227.0,344.5,248.4,199.6,242.9,261.6],
+"SJXO-1400":[95.3,134.2,155.7,80.7,127.8,116.2,160.2,195.7,99.5,146.7,141.3,193.4,220.5,120.8,180.7,153.3,209.8,239.3,131.2,200.1,173.9,270.1,307.9,169.6,258.2,225.4,307.5,350.3,193.6,294.2,246.2,337.0,382.2,211.7,321.2,283.9,386.4,439.7,244.5,370.1,267.5,214.9,297.2,261.6],
+"SJXO-1500":[102.1,143.7,165.8,86.4,137.0,124.5,171.7,209.7,106.7,157.2,151.4,207.2,236.3,129.4,193.6,164.3,224.8,256.4,140.6,214.4,186.3,289.4,329.9,181.8,276.6,241.4,329.5,375.3,207.4,315.2,263.7,359.6,409.5,226.8,344.1,304.2,414.1,471.2,261.9,396.5,286.6,230.3,318.5,280.2]
+};
+// SJMO(E) = SJMO(A) (모터만 다름, CTI 데이터 동일)
+MODELS["SJMO(A)"].list.forEach(m=>{
+  const eKey = m.name.replace("(A)", "(E)");
+  CTI[eKey] = CTI[m.name];
+});
+
+/* ============================================================
+   격자 기반 보간 (NEW v2)
+   - WB축: [10,13,16,18,21,24,27,29(,32.2)] 사이 선형보간/외삽
+   - (R, A) 평면: WB 레벨별 5점 (R=6,A=4/6/7),(R=8,A=4/7) → bilinear+extrap
+============================================================ */
+const WB_LEVELS_40 = [10,13,16,18,21,24,27,29];
+const WB_LEVELS_49 = [10,13,16,18,21,24,27,29,32.2];
+
+// (R=6) 곡선: A=4,6,7 3점 piecewise-linear
+function fAtR6(f64, f66, f67, A) {
+  if (A <= 6) return f64 + (A-4) * (f66 - f64) / 2.0;
+  return f66 + (A-6) * (f67 - f66) / 1.0;
+}
+// (R=8) 곡선: A=4,7 2점 linear (전 구간 동일 기울기)
+function fAtR8(f84, f87, A) {
+  return f84 + (A-4) * (f87 - f84) / 3.0;
+}
+// (R, A) 평면 보간 (한 WB 레벨)
+function fRA(data, off, R, A) {
+  const f64=data[off], f66=data[off+1], f67=data[off+2], f84=data[off+3], f87=data[off+4];
+  const f6 = fAtR6(f64, f66, f67, A);
+  const f8 = fAtR8(f84, f87, A);
+  return f6 + (R-6) * (f8 - f6) / 2.0;   // R 선형 (외삽 포함)
+}
+// WB 보간 + 클램프
+function ctiFlowLs(modelName, WB, R, A, conds) {
+  const data = CTI[modelName];
+  if (!data) return null;
+  const wb = conds===49 ? WB_LEVELS_49 : WB_LEVELS_40;
+  let k;
+  if (WB <= wb[0]) k = 0;
+  else if (WB >= wb[wb.length-1]) k = wb.length-2;
+  else {
+    for (k=0; k<wb.length-1; k++) if (WB >= wb[k] && WB <= wb[k+1]) break;
+  }
+  const off1 = k*5, off2 = (k+1)*5;
+  const f1 = fRA(data, off1, R, A);
+  const f2 = fRA(data, off2, R, A);
+  const t = (WB - wb[k]) / (wb[k+1] - wb[k]);
+  const v = f1 + t * (f2 - f1);
+  return Math.max(0.05, v);  // 음수 방지
+}
+
+/* ============================================================
+   Merkel 보조 (CTI 미수록 시리즈: SJCO 용)
+============================================================ */
+function p_sat(T){const TK=T+273.15;return Math.exp(-5800.2206/TK+1.3914993-0.048640239*TK+0.41764768e-4*TK*TK-0.14452093e-7*TK*TK*TK+6.5459673*Math.log(TK))}
+function W_sat(T){const p=p_sat(T);return 0.622*p/(101325-p)}
+function h_sat(T){const W=W_sat(T);return (1.006*T+W*(2501+1.86*T))/4.186}
+function calcNTU(Tin,Tout,Twb,LG){
+  if(Tin<=Tout||Tout<=Twb) return Infinity;
+  const dT=Tin-Tout, h_in=h_sat(Twb);
+  let s=0;
+  for(const f of [0.1,0.4,0.6,0.9]){
+    const Tw=Tout+f*dT, ha=h_in+LG*f*dT, dh=h_sat(Tw)-ha;
+    if(dh<=0) return Infinity;
+    s += 1/dh;
+  }
+  return dT/4*s;
+}
+const RHO_AIR = 1.2;
+
+/* ============================================================
+   단위셀 가용 유량 (LPM) at given (Tin,Tout,Twb, fan%)
+============================================================ */
+function ratedPerCellLPM(model, sKey, Tin, Tout, Twb, fanPct) {
+  const R = Tin - Tout, A = Tout - Twb;
+  if (R <= 0 || A <= 0) return 0.1;
+  const series = MODELS[sKey];
+  const fanRatio = fanPct / 100;
+  if (series.hasCTI && CTI[model.name]) {
+    const ls = ctiFlowLs(model.name, Twb, R, A, series.conds);
+    if (ls == null || ls <= 0) return 0.1;
+    // 송풍기 회전수: 풍량 비례 → CTI capacity ∝ fan^0.78 (제조사 평균)
+    return ls * 60 * Math.pow(fanRatio, 0.78);
+  }
+  // Merkel fallback (SJCO)
+  const G_d = model.CMM * RHO_AIR;
+  const G_eff = G_d * fanRatio;
+  const L_d = model.LPM, LG_d = L_d / G_d;
+  const NTU_d = calcNTU(37, 32, 27, LG_d);
+  const n = series.n;
+  // 이분법 L 검색
+  let lo = L_d*0.02, hi = L_d*8;
+  for (let i=0;i<80;i++){
+    const m = (lo+hi)/2;
+    const LG = m/G_eff;
+    const need = calcNTU(Tin,Tout,Twb,LG);
+    const avail = NTU_d * Math.pow(LG_d/LG, n);
+    if (need > avail) hi = m; else lo = m;
+  }
+  return Math.max(0.5, (lo+hi)/2);
+}
+
+/* ============================================================
+   Solvers (NEW v2 - 합리적 경계 + 단조성 보장)
+============================================================ */
+function solveTout(model, sKey, L_total, Tin, Twb, cells, fanPct) {
+  const Lpc = L_total/cells;
+  let lo = Twb + 0.05, hi = Tin - 0.05;
+  // 경계 체크: 최저(=WB+ε)일 때도 가용≥요청이어야 해 존재
+  for (let i=0;i<100;i++){
+    const m = (lo+hi)/2;
+    const r = ratedPerCellLPM(model, sKey, Tin, m, Twb, fanPct);
+    if (Lpc > r) lo = m; else hi = m;
+  }
+  return (lo+hi)/2;
+}
+function solveTin(model, sKey, L_total, Tout, Twb, cells, fanPct) {
+  const Lpc = L_total/cells;
+  let lo = Tout + 0.05, hi = Tout + 30;   // Range ≤ 30 ℃ 한계
+  for (let i=0;i<100;i++){
+    const m = (lo+hi)/2;
+    const r = ratedPerCellLPM(model, sKey, m, Tout, Twb, fanPct);
+    // 가용유량은 Tin↑에서 단조감소 (Range↑ = 더 어려운 냉각)
+    if (Lpc > r) hi = m; else lo = m;
+  }
+  return (lo+hi)/2;
+}
+function solveTwb(model, sKey, L_total, Tin, Tout, cells, fanPct) {
+  const Lpc = L_total/cells;
+  let lo = -10, hi = Tout - 0.05;
+  for (let i=0;i<100;i++){
+    const m = (lo+hi)/2;
+    const r = ratedPerCellLPM(model, sKey, Tin, Tout, m, fanPct);
+    // 가용유량은 WB↑에서 단조감소 → Lpc>r 이면 WB 낮춰야
+    if (Lpc > r) hi = m; else lo = m;
+  }
+  return (lo+hi)/2;
+}
+function solveL(model, sKey, Tin, Tout, Twb, cells, fanPct) {
+  return ratedPerCellLPM(model, sKey, Tin, Tout, Twb, fanPct) * cells;
+}
+
+/* ============================================================
+   샘플링 검증: 각 모델에 대해 CTI 표의 임의 조건 5개씩 역추적
+============================================================ */
+function runValidation() {
+  const tests = [
+    // [series, model, cond#(1-base), 설명]
+    ["SJMO",  "SJMO-100", 34, "27/8/4 → Tin=39"],
+    ["SJMO",  "SJMO-200", 31, "27/6/4 → Tin=37"],
+    ["SJMO",  "SJMO-200", 32, "27/6/6 → Tin=39"],
+    ["SJMO",  "SJMO-300", 22, "21/6/6 → Tin=33"],
+    ["SJMO",  "SJMO-500",  7, "13/6/6 → Tin=25"],
+    ["SJMO(A)", "SJMO(A)-100", 32, "27/6/6 → Tin=39"],
+    ["SJMO(A)", "SJMO(A)-200", 31, "27/6/4 → Tin=37"],
+    ["SJMO(A)", "SJMO(A)-300", 35, "27/8/7 → Tin=42"],
+    ["SJMO(A)", "SJMO(A)-500", 21, "21/6/4 → Tin=31"],
+    ["SJXO",  "SJXO-200", 27, "24/6/6 → Tin=36"],
+    ["SJXO",  "SJXO-300", 17, "18/6/6 → Tin=30"],
+    ["SJXO",  "SJXO-500", 32, "27/6/6 → Tin=39"],
+    ["SJXO",  "SJXO-1000",12, "16/6/6 → Tin=28"],
+  ];
+  // 조건 좌표 (1-base index)
+  const CONDS = [
+    [10,6,4,20,14],[10,6,6,22,16],[10,6,7,23,17],[10,8,4,22,14],[10,8,7,25,17],
+    [13,6,4,23,17],[13,6,6,25,19],[13,6,7,26,20],[13,8,4,25,17],[13,8,7,28,20],
+    [16,6,4,26,20],[16,6,6,28,22],[16,6,7,29,23],[16,8,4,28,20],[16,8,7,31,23],
+    [18,6,4,28,22],[18,6,6,30,24],[18,6,7,31,25],[18,8,4,30,22],[18,8,7,33,25],
+    [21,6,4,31,25],[21,6,6,33,27],[21,6,7,34,28],[21,8,4,33,25],[21,8,7,36,28],
+    [24,6,4,34,28],[24,6,6,36,30],[24,6,7,37,31],[24,8,4,36,28],[24,8,7,39,31],
+    [27,6,4,37,31],[27,6,6,39,33],[27,6,7,40,34],[27,8,4,39,31],[27,8,7,42,34],
+    [29,6,4,39,33],[29,6,6,41,35],[29,6,7,42,36],[29,8,4,41,33],[29,8,7,44,36],
+  ];
+  let html = '<table class="test-tbl"><thead><tr><th>모델</th><th>조건 (WB/R/A)</th><th>입력 L(LPM)</th><th>예상 Tin</th><th>계산 Tin</th><th>편차</th></tr></thead><tbody>';
+  let passCount = 0;
+  tests.forEach(t => {
+    const [sKey, mName, condIdx, desc] = t;
+    const cond = CONDS[condIdx-1];
+    const [WB, R, A, Tin_ex, Tout] = cond;
+    const data = CTI[mName];
+    const Lpm = data[condIdx-1] * 60;  // 단위셀 정격 LPM (100% 팬)
+    const m = MODELS[sKey].list.find(x=>x.name===mName);
+    const Tin_calc = solveTin(m, sKey, Lpm, Tout, WB, 1, 100);
+    const dev = Tin_calc - Tin_ex;
+    let cls = 'ok';
+    if (Math.abs(dev) > 1.0) cls = 'warn';
+    if (Math.abs(dev) > 2.5) cls = 'bad';
+    if (Math.abs(dev) <= 1.0) passCount++;
+    html += `<tr><td>${mName}</td><td>${WB}/${R}/${A}</td><td>${Lpm.toFixed(0)}</td><td>${Tin_ex.toFixed(1)}</td><td>${Tin_calc.toFixed(2)}</td><td class="${cls}">${dev>=0?'+':''}${dev.toFixed(2)}℃</td></tr>`;
+  });
+  html += '</tbody></table>';
+  html += `<div style="font-size:11.5px;color:var(--text-2);margin-top:8px"><b>합격(±1℃)</b> ${passCount}/${tests.length} · <span class="ok">정확</span> · <span class="warn">±2.5℃</span> · <span class="bad">2.5℃ 초과</span></div>`;
+  document.getElementById('testResults').innerHTML = html;
+}
+
+/* ============================================================
+   UI 로직
+============================================================ */
+const FIELDS = ['flow','tin','tout','twb'];
+
+function initSeries(){
+  const s = document.getElementById('series');
+  Object.keys(MODELS).forEach(k=>{
+    const o=document.createElement('option');
+    o.value=k; o.textContent=MODELS[k].label;
+    s.appendChild(o);
+  });
+  s.addEventListener('change',initModels);
+}
+function initModels(){
+  const sKey = document.getElementById('series').value;
+  const mSel = document.getElementById('model');
+  mSel.innerHTML = '';
+  MODELS[sKey].list.forEach(m=>{
+    const o=document.createElement('option');
+    o.value=m.name;
+    o.textContent = m.name;
+    mSel.appendChild(o);
+  });
+  mSel.onchange = updateTiles;
+  updateTiles();
+}
+function getSel(){
+  const sKey = document.getElementById('series').value;
+  const mName = document.getElementById('model').value;
+  const m = MODELS[sKey].list.find(x=>x.name===mName);
+  return {sKey, m};
+}
+function updateTiles(){
+  const {sKey,m} = getSel();
+  if(!m) return;
+  const cells = parseInt(document.getElementById('cells').value);
+  const fanPct = parseInt(document.getElementById('fanSlider').value);
+  document.getElementById('tile-model').textContent = m.name;
+  document.getElementById('tile-model-sub').textContent =
+    `${MODELS[sKey].type==='crossflow'?'직교류':'대향류'} · ${m.CRT*cells} CRT`;
+  document.getElementById('tile-flow').innerHTML =
+    (m.LPM*cells).toLocaleString() + ' <span class="u">LPM</span>';
+  document.getElementById('tile-flow-sub').textContent =
+    `${m.LPM.toLocaleString()} × ${cells} cell (셀 합산)`;
+  document.getElementById('tile-fan').innerHTML =
+    fanPct + ' <span class="u">%</span>';
+  document.getElementById('tile-fan-sub').textContent =
+    `정격 ${m.kW} kW` + (m.motor?` (${m.motor})`:'');
+  const hasCTI = MODELS[sKey].hasCTI;
+  document.getElementById('footnote').innerHTML =
+    `<b>유량</b> 모든 입력/출력은 <b>셀 합산 총유량 (LPM)</b> 기준<br>` +
+    `<b>계산 방법</b> ${hasCTI?'CTI 인증표(Table 3b) 격자 보간 (WB 선형 / R-A 평면 bilinear)':'Merkel 이론 + 특성식 (CTI 미수록)'}<br>` +
+    `<b>송풍기 보정</b> 능력 ∝ fan<sup>0.78</sup> (회전수↓ → 풍량↓ → 처리유량↓)`;
+}
+function setupChk(){
+  FIELDS.forEach(id=>{
+    document.getElementById('chk_'+id).onchange = function(){
+      if(this.checked) FIELDS.forEach(o=>{if(o!==id)document.getElementById('chk_'+o).checked=false});
+      refreshRows();
+    };
+  });
+}
+function refreshRows(){
+  FIELDS.forEach(id=>{
+    const row=document.getElementById('row_'+id);
+    const chk=document.getElementById('chk_'+id);
+    const inp=document.getElementById(id);
+    if(chk.checked){row.classList.add('target');inp.disabled=true;inp.value=''}
+    else{row.classList.remove('target');inp.disabled=false}
+  });
+}
+function setupFan(){
+  const sl=document.getElementById('fanSlider'),lab=document.getElementById('fanVal');
+  sl.oninput = ()=>{lab.textContent=sl.value+'%';updateTiles();};
+}
+document.addEventListener('change',e=>{ if(e.target.id==='cells') updateTiles(); });
+
+function loadExample(){
+  document.getElementById('series').value = 'SJMO';
+  initModels();
+  document.getElementById('model').value = 'SJMO-100';
+  document.getElementById('cells').value = '1';
+  document.getElementById('fanSlider').value = '100';
+  document.getElementById('fanVal').textContent = '100%';
+  FIELDS.forEach(i=>document.getElementById('chk_'+i).checked=false);
+  document.getElementById('chk_tin').checked = true;
+  document.getElementById('flow').value = 933;
+  document.getElementById('tout').value = 31;
+  document.getElementById('twb').value = 27;
+  refreshRows();
+  updateTiles();
+}
+function clearAll(){
+  FIELDS.forEach(id=>{document.getElementById(id).value='';document.getElementById('chk_'+id).checked=false});
+  document.getElementById('result').innerHTML =
+    '<div class="empty"><div class="empty-icon">📋</div>좌측에서 산출 변수를 체크하고 나머지 3개를 입력한 뒤 <b>계산</b>을 누르세요.</div>';
+  refreshRows();
+}
+
+/* ============================================================
+   계산 트리거 & 결과
+============================================================ */
+function calculate(){
+  const resEl = document.getElementById('result');
+  const {sKey,m} = getSel();
+  const cells = parseInt(document.getElementById('cells').value);
+  const fanPct = parseInt(document.getElementById('fanSlider').value);
+  const tgt={};
+  FIELDS.forEach(f=>tgt[f]=document.getElementById('chk_'+f).checked);
+  if(Object.values(tgt).filter(x=>x).length!==1){
+    resEl.innerHTML = '<div class="error-box">⚠ 산출할 변수 1개에만 체크해주세요.</div>';
+    return;
+  }
+  const flow=parseFloat(document.getElementById('flow').value);
+  const tin =parseFloat(document.getElementById('tin').value);
+  const tout=parseFloat(document.getElementById('tout').value);
+  const twb =parseFloat(document.getElementById('twb').value);
+  try{
+    let name, unit, ans, fF=flow, fI=tin, fO=tout, fW=twb;
+    if(tgt.tout){
+      if([flow,tin,twb].some(isNaN)) throw Error('유량 · 입구온도 · 습구온도를 모두 입력하세요.');
+      if(tin<=twb) throw Error('입구온도는 습구온도보다 높아야 합니다.');
+      ans = solveTout(m,sKey,flow,tin,twb,cells,fanPct);
+      if(ans<=twb+0.1) throw Error('해당 유량/온도 조건이 어프로치 한계를 넘었습니다 (해 없음).');
+      if(ans>=tin-0.1) throw Error('해당 조건에서 냉각능력이 부족합니다 (해 없음).');
+      name='냉각수 출구온도'; unit='℃'; fO=ans;
+      document.getElementById('tout').value = ans.toFixed(2);
+    } else if(tgt.tin){
+      if([flow,tout,twb].some(isNaN)) throw Error('유량 · 출구온도 · 습구온도를 모두 입력하세요.');
+      if(tout<=twb) throw Error('출구온도는 습구온도보다 높아야 합니다.');
+      ans = solveTin(m,sKey,flow,tout,twb,cells,fanPct);
+      if(ans>=tout+29.9) throw Error('유량이 너무 적습니다 (Range > 30℃ 한계 초과).');
+      name='냉각수 입구온도'; unit='℃'; fI=ans;
+      document.getElementById('tin').value = ans.toFixed(2);
+    } else if(tgt.twb){
+      if([flow,tin,tout].some(isNaN)) throw Error('유량 · 입구온도 · 출구온도를 모두 입력하세요.');
+      if(tin<=tout) throw Error('입구온도는 출구온도보다 높아야 합니다.');
+      ans = solveTwb(m,sKey,flow,tin,tout,cells,fanPct);
+      name='외기 습구온도'; unit='℃'; fW=ans;
+      document.getElementById('twb').value = ans.toFixed(2);
+    } else {
+      if([tin,tout,twb].some(isNaN)) throw Error('입/출구 온도 · 습구온도를 모두 입력하세요.');
+      if(tin<=tout||tout<=twb) throw Error('온도 조건 오류 (입구 > 출구 > 습구).');
+      ans = solveL(m,sKey,tin,tout,twb,cells,fanPct);
+      name='냉각탑 총유량'; unit='LPM'; fF=ans;
+      document.getElementById('flow').value = ans.toFixed(0);
+    }
+    renderResult(name,ans,unit,m,sKey,fF,fI,fO,fW,cells,fanPct);
+  }catch(e){
+    resEl.innerHTML = '<div class="error-box">⚠ '+e.message+'</div>';
+  }
+}
+
+function renderResult(name,val,unit,m,sKey,L,Tin,Tout,Twb,cells,fanPct){
+  const range = Tin - Tout, approach = Tout - Twb;
+  const Q_real = L * range * 60;
+  const Q_rate = m.CRT * cells * 3900;
+  const util = Q_real/Q_rate*100;
+  const L_d_total = m.LPM * cells;
+  const hasCTI = MODELS[sKey].hasCTI;
+
+  let ctiPerCell=null, ctiTotal=null;
+  if(hasCTI && CTI[m.name]){
+    const ls = ctiFlowLs(m.name, Twb, range, approach, MODELS[sKey].conds);
+    if(ls){ ctiPerCell = ls*60; ctiTotal = ctiPerCell*cells*Math.pow(fanPct/100,0.78); }
+  }
+
+  const pills=[];
+  if(range<3.5) pills.push('<span class="pill pill-b">저부하</span>');
+  else if(range>7) pills.push('<span class="pill pill-o">고부하</span>');
+  if(approach<2) pills.push('<span class="pill pill-o">어프로치 협소</span>');
+  if(util>=95 && util<=105) pills.push('<span class="pill pill-g">정격 부근</span>');
+  if(util>110) pills.push('<span class="pill pill-o">과부하</span>');
+  if(fanPct<100) pills.push('<span class="pill pill-b">팬 '+fanPct+'%</span>');
+  if(cells>1) pills.push('<span class="pill pill-b">'+cells+' Cells</span>');
+  if(hasCTI) pills.push('<span class="pill pill-g">CTI 격자 보간</span>');
+  else pills.push('<span class="pill pill-b">Merkel 추산</span>');
+
+  let html = `
+    <div class="rsec">
+      <div class="rsec-title"><span class="num">1</span>산출 결과</div>
+      <div class="rrow highlight"><span class="k">${name}</span><span class="v">${val.toFixed(2)} ${unit}</span></div>
+      <div style="margin-top:8px">${pills.join(' ')}</div>
+    </div>
+    <div class="rsec">
+      <div class="rsec-title"><span class="num">2</span>운전 조건</div>
+      <div class="rrow"><span class="k">선택 모델</span><span class="v">${m.name} × ${cells} cell</span></div>
+      <div class="rrow"><span class="k">송풍기 회전수</span><span class="v">${fanPct} %</span></div>
+      <div class="rrow"><span class="k">총 유량 (셀 합산)</span><span class="v">${L.toFixed(0)} LPM</span></div>
+      <div class="rrow"><span class="k">셀당 유량</span><span class="v">${(L/cells).toFixed(0)} LPM</span></div>
+      <div class="rrow"><span class="k">입구 / 출구 / 습구</span><span class="v">${Tin.toFixed(2)} / ${Tout.toFixed(2)} / ${Twb.toFixed(2)} ℃</span></div>
+      <div class="rrow"><span class="k">Range (입–출)</span><span class="v">${range.toFixed(2)} ℃</span></div>
+      <div class="rrow"><span class="k">Approach (출–WB)</span><span class="v">${approach.toFixed(2)} ℃</span></div>
+    </div>
+    <div class="rsec">
+      <div class="rsec-title"><span class="num">3</span>열성능 지표</div>
+      <div class="rrow"><span class="k">실 처리열량</span><span class="v">${Q_real.toLocaleString(undefined,{maximumFractionDigits:0})} kcal/h</span></div>
+      <div class="rrow"><span class="k">정격 처리열량 (${m.CRT*cells} CRT)</span><span class="v">${Q_rate.toLocaleString()} kcal/h</span></div>
+      <div class="rrow"><span class="k">부하율 (실/정격)</span><span class="v">${util.toFixed(1)} %</span></div>
+      <div class="rrow"><span class="k">유량비 (실/정격)</span><span class="v">${(L/L_d_total*100).toFixed(1)} %</span></div>
+    </div>`;
+  if(hasCTI && ctiPerCell!=null){
+    html += `
+    <div class="rsec">
+      <div class="rsec-title"><span class="num">4</span>CTI 보간 검증</div>
+      <div class="rrow"><span class="k">조건 (WB / R / A)</span><span class="v">${Twb.toFixed(2)} / ${range.toFixed(2)} / ${approach.toFixed(2)} ℃</span></div>
+      <div class="rrow"><span class="k">CTI 인증 유량 (셀당, 100% 팬)</span><span class="v">${ctiPerCell.toFixed(0)} LPM</span></div>
+      <div class="rrow"><span class="k">${cells} cell × 팬 ${fanPct}% 환산</span><span class="v">${ctiTotal.toFixed(0)} LPM</span></div>
+      <div class="rrow"><span class="k">입력유량 / 환산유량</span><span class="v">${(L/ctiTotal*100).toFixed(1)} %</span></div>
+    </div>`;
+  }
+  document.getElementById('result').innerHTML = html;
+}
+
+/* ============================================================
+   초기화
+============================================================ */
+window.addEventListener('DOMContentLoaded', ()=>{
+  initSeries();
+  setupChk();
+  setupFan();
+  document.getElementById('series').value = 'SJMO';
+  initModels();
+  document.getElementById('chk_tin').checked = true;
+  refreshRows();
+  document.getElementById('flow').value = 933;
+  document.getElementById('tout').value = 31;
+  document.getElementById('twb').value = 27;
+  updateTiles();
+  runValidation();
+});
+</script>
+</body>
+</html>
